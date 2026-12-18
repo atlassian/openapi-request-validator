@@ -15,11 +15,20 @@ import static java.util.stream.Collectors.toList;
 import static org.apache.commons.lang3.StringUtils.removeStart;
 
 /**
+ * Splits array parameter values using the same serialization rules as the request validator.
+ *
  * @see <a href="https://github.com/OAI/OpenAPI-Specification/blob/master/versions/3.0.1.md#parameterObject">OAI spec</a>
  */
-class ArraySeparator {
+public final class ArraySeparator {
 
-    static ArraySeparator from(final Parameter parameter) {
+    /**
+     * Creates a separator for the given parameter. A parameter with no style set uses
+     * the validator's comma-separated fallback for Swagger 2.0 compatibility.
+     *
+     * @param parameter The array parameter definition
+     * @return The separator for this parameter
+     */
+    public static ArraySeparator from(final Parameter parameter) {
         final Builder builder = new Builder()
                 .withParamName(parameter.getName())
                 .withSeparator(",");
@@ -109,11 +118,22 @@ class ArraySeparator {
         this.expectLeadingParamName = expectLeadingParamName;
     }
 
-    boolean isMultiValueParam() {
+    /**
+     * @return Whether repeated occurrences of this parameter each supply one array item,
+     * as in {@code ?tag=red&tag=blue} for an exploded form parameter
+     */
+    public boolean isMultiValueParam() {
         return isMultiValueParam;
     }
 
-    Collection<String> split(final String value) {
+    /**
+     * Splits a single occurrence of the parameter into its items. For an exploded form
+     * parameter the entire value is one item, even when it contains a comma.
+     *
+     * @param value The value of one occurrence, as supplied to the validator
+     * @return The array items in request order
+     */
+    public Collection<String> split(final String value) {
         if (separator == null) {
             return singletonList(value);
         }
