@@ -42,6 +42,9 @@ public class SchemaDefinitionsInjectionTransformer extends SchemaTransformer {
             return;
         }
         final Set<String> referenced = referencedDefinitions(schemaObject, definitions);
+        if (referenced.isEmpty()) {
+            return;
+        }
         // In the order they are declared, so the injected block does not depend on traversal order.
         for (final Map.Entry<String, JsonNode> definition : definitions.properties()) {
             if (referenced.contains(definition.getKey())) {
