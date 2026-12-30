@@ -13,6 +13,7 @@ import com.atlassian.oai.validator.schema.transform.RequiredFieldTransformer;
 import com.atlassian.oai.validator.schema.transform.SchemaDefinitionsInjectionTransformer;
 import com.atlassian.oai.validator.schema.transform.SchemaTransformationContext;
 import com.atlassian.oai.validator.schema.transform.SchemaTransformer;
+import com.atlassian.oai.validator.util.VisibleForTesting;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
@@ -28,6 +29,7 @@ import com.networknt.schema.dialect.DialectRegistry;
 import com.networknt.schema.dialect.Dialects;
 import com.networknt.schema.dialect.OpenApi30;
 import com.networknt.schema.dialect.OpenApi31;
+import com.networknt.schema.keyword.NonValidationKeyword;
 import io.swagger.v3.core.util.Json;
 import io.swagger.v3.core.util.Json31;
 import io.swagger.v3.oas.models.Components;
@@ -110,7 +112,7 @@ public class SchemaValidator {
         this.isOpenApi30 = api.getSpecVersion() == SpecVersion.V30;
 
         final Dialect defaultDialect = isOpenApi30 ? Dialects.getOpenApi30() : Dialects.getOpenApi31();
-        this.schemaRegistry = SchemaRegistry.withDefaultDialect(dialectWithFormats(defaultDialect), builder -> {
+        this.schemaRegistry = SchemaRegistry.withDefaultDialect(createDialect(defaultDialect), builder -> {
             final SchemaRegistryConfig config = SchemaRegistryConfig.builder()
                     .formatAssertionsEnabled(true)
                     .build();
@@ -149,8 +151,11 @@ public class SchemaValidator {
         }
     }
 
-    private Dialect dialectWithFormats(final Dialect base) {
+    @VisibleForTesting
+    static Dialect createDialect(final Dialect base) {
         return Dialect.builder(base)
+            // SchemaDefinitionsInjectionTransformer adds components so local $refs can resolve.
+            .keyword(new NonValidationKeyword("components"))
             .format(new Int64Format())
             .format(new Int32Format())
             .format(new DoubleFormat())

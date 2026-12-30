@@ -6,6 +6,9 @@ import com.atlassian.oai.validator.report.ValidationReport;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.LoadingCache;
+import com.networknt.schema.dialect.Dialect;
+import com.networknt.schema.dialect.Dialects;
+import com.networknt.schema.keyword.NonValidationKeyword;
 
 import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -33,6 +36,7 @@ import static com.atlassian.oai.validator.util.ValidatorTestUtil.assertPass;
 import static java.util.Collections.singletonList;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -42,6 +46,14 @@ import static org.mockito.Mockito.when;
 public class SchemaValidatorTest {
 
     private final SchemaValidator classUnderTest = validator("/oai/v2/api-users.json");
+
+    @Test
+    public void createDialect_shouldRecognizeInjectedComponentsWithoutValidatingThem() {
+        for (final Dialect base : List.of(Dialects.getOpenApi30(), Dialects.getOpenApi31())) {
+            final Dialect dialect = SchemaValidator.createDialect(base);
+            assertInstanceOf(NonValidationKeyword.class, dialect.getKeywords().get("components"), base.getId());
+        }
+    }
 
     @Test
     public void validate_withNullValue_shouldThrowException() {
